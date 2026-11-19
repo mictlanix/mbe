@@ -38,3 +38,7 @@ ActiveRecord.config
 .vscode/
 .specify/companion.yml
 ToDo
+
+# Audit results hold production customer data; this repository is public.
+docs/audits/*/csv/
+docs/audits/*/INFORME.md
