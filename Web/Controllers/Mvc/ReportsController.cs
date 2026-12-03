@@ -1347,6 +1347,8 @@ namespace Mictlanix.BE.Web.Controllers.Mvc {
 				return SalesQuoteCsv (range);
 			case "commissions":
 				return CommissionsCsv (range);
+			case "expenses":
+				return ExpensesCsv (range);
 			default:
 				return SalesCsv (range);
 			}
@@ -1619,6 +1621,43 @@ namespace Mictlanix.BE.Web.Controllers.Mvc {
 
 			var bytes = Encoding.UTF8.GetBytes (BuildCsv (items));
 			return File (bytes, "text/csv", "commissions.csv");
+		}
+
+		[HttpPost]
+		public ActionResult ExpensesCsv (DateRange range)
+		{
+			string sql = @"
+				SELECT
+					s.code StoreCode,
+					s.name StoreName,
+					ev.expense_voucher_id ExpenseVoucherId,
+					CAST(ev.`date` AS CHAR) ExpenseDate,
+					evd.expense_voucher_detail_id ExpenseVoucherDetailId,
+					e.expense Expense,
+					evd.amount Amount,
+					evd.comment DetailComment,
+					ev.comment VoucherComment,
+					ev.cash_session CashSessionId,
+					c.nickname Creator
+				FROM expense_voucher ev
+				JOIN expense_voucher_detail evd ON ev.expense_voucher_id = evd.expense_voucher
+				JOIN store s ON ev.store = s.store_id
+				LEFT JOIN expenses e ON evd.expense = e.expense_id
+				LEFT JOIN employee c ON ev.creator = c.employee_id
+				WHERE ev.completed = 1 AND ev.cancelled = 0
+					AND DATE(ev.`date`) BETWEEN :start AND :end
+				ORDER BY s.name, ev.`date`, ev.expense_voucher_id
+			";
+
+			var items = (IList<dynamic>) ActiveRecordMediator<Product>.Execute (delegate (ISession session, object instance) {
+				return session.CreateSQLQuery (sql)
+					.SetParameter ("start", range.StartDate)
+					.SetParameter ("end", range.EndDate)
+					.DynamicList ();
+			}, null);
+
+			var bytes = Encoding.UTF8.GetBytes (BuildCsv (items));
+			return File (bytes, "text/csv", "expenses.csv");
 		}
 
 		[HttpPost]
